@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Corrida de Barcos</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: #000;
+    }
+    canvas {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas" width="1200" height="910"></canvas>
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const obstaculoImages = [];
+    const obstaculoImageNames = ["tronco.webp", "boia.webp"];
+
+    const barcoWidth = 50;
+    const barcoHeight = 50;
+    const barcoSpeed = 4;
+    const obstaculoRadius = 20;
+    const obstaculoSpeed = 4;
+
+    let score = 0;
+    let barcoX = canvas.width / 2 - barcoWidth / 2;
+    let barcoY = canvas.height - barcoHeight - 10;
+    let leftPressed = false;
+    let rightPressed = false;
+    let upPressed = false;
+    let downPressed = false;
+    let obstaculos = [];
+
+    obstaculoImageNames.forEach((imageName) => {
+      const img = new Image();
+      img.src = imageName;
+      obstaculoImages.push(img);
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") leftPressed = true;
+      if (e.key === "ArrowRight") rightPressed = true;
+      if (e.key === "ArrowUp") upPressed = true;
+      if (e.key === "ArrowDown") downPressed = true;
+    });
+
+    document.addEventListener("keyup", (e) => {
+      if (e.key === "ArrowLeft") leftPressed = false;
+      if (e.key === "ArrowRight") rightPressed = false;
+      if (e.key === "ArrowUp") upPressed = false;
+      if (e.key === "ArrowDown") downPressed = false;
+    });
+
+    function drawBarco() {
+      const barcoImage = new Image();
+      barcoImage.src = "barco.webp";
+      barcoImage.onload = function () {
+        ctx.drawImage(barcoImage, barcoX, barcoY, barcoWidth, barcoHeight);
+      };
+    }
+
+    function drawObstaculos() {
+      for (let i = 0; i < obstaculos.length; i++) {
+        const obstaculoImage = obstaculoImages[i % obstaculoImages.length];
+        ctx.drawImage(obstaculoImage, obstaculos[i].x, obstaculos[i].y, obstaculoRadius * 2, obstaculoRadius * 2);
+      }
+    }
+
+    function moveBarco() {
+      if (leftPressed && barcoX > 0) barcoX -= barcoSpeed;
+      if (rightPressed && barcoX < canvas.width - barcoWidth) barcoX += barcoSpeed;
+      if (upPressed && barcoY > 0) barcoY -= barcoSpeed;
+      if (downPressed && barcoY < canvas.height - barcoHeight) barcoY += barcoSpeed;
+    }
+
+    function moveObstaculos() {
+      for (let i = 0; i < obstaculos.length; i++) {
+        obstaculos[i].y += obstaculoSpeed;
+
+        if (obstaculos[i].y > canvas.height) {
+          obstaculos.splice(i, 1);
+          i--;
+          score++;
+        } else if (
+          obstaculos[i].x < barcoX + barcoWidth &&
+          obstaculos[i].x + obstaculoRadius * 2 > barcoX &&
+          obstaculos[i].y < barcoY + barcoHeight &&
+          obstaculos[i].y + obstaculoRadius * 2 > barcoY
+        ) {
+          alert("Fim de jogo! Sua pontuação: " + score);
+          document.location.reload();
+          clearInterval(gameLoop);
+        }
+      }
+    }
+
+    function criarObstaculos() {
+      const count = 15;
+      for (let i = 0; i < count; i++) {
+        const x = Math.random() * (canvas.width - obstaculoRadius * 2) + obstaculoRadius;
+        const y = Math.random() * -canvas.height;
+        obstaculos.push({ x, y });
+      }
+    }
+
+    function drawPontuacao() {
+      ctx.font = "16px Arial";
+      ctx.fillStyle = "white";
+      ctx.fillText("Pontuação: " + score, 10, 20);
+    }
+
+    function drawFundo() {
+      const fundoImg = new Image();
+      fundoImg.src = "rio.avif";
+      ctx.drawImage(fundoImg, 0, 0, canvas.width, canvas.height);
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawFundo();
+      drawBarco();
+      drawObstaculos();
+      drawPontuacao();
+      moveBarco();
+      moveObstaculos();
+    }
+
+    const gameLoop = setInterval(draw, 10);
+    setInterval(criarObstaculos, 2000);
+  </script>
+</body>
+</html>
